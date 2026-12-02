@@ -21,6 +21,12 @@ const TLDR_MESSAGE_LENGTH: usize = 700;
 
 #[tokio::main]
 async fn main() {
+    // tokio-tungstenite uses rustls's process-wide default provider. Install it
+    // explicitly so a dependency enabling a second backend (e.g. ring) can't
+    // turn this into a runtime panic.
+    rustls::crypto::aws_lc_rs::default_provider()
+        .install_default()
+        .expect("installing rustls crypto provider");
     let application_id =
         std::env::var("DISCORD_APPLICATION_ID").expect("finding application id from environment");
     let discord_token =
