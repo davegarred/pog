@@ -131,10 +131,8 @@ async fn main() -> Result<(), Error> {
         let router = Router::new()
             .route("/interactions", axum::routing::post(post_handler))
             .with_state(state);
-        axum::Server::bind(&"0.0.0.0:8080".parse().unwrap())
-            .serve(router.into_make_service())
-            .await
-            .unwrap();
+        let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
+        axum::serve(listener, router).await.unwrap();
     }
     Ok(())
 }

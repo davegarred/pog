@@ -17,9 +17,8 @@ rand.workspace = true
 
 axum = { workspace = true, optional = true }
 tower = { workspace = true, optional = true }
-tower-http = { workspace = true, optional = true }
 
 [features]
 default = ["gcp"]
 aws = [ "aws_lambda_events", "lambda_runtime" ]
-gcp = [ "axum", "tower", "tower-http", "tokio/rt-multi-thread" ]
+gcp = [ "axum", "tower", "tokio/rt-multi-thread", "tokio/net" ]

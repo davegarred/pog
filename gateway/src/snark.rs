@@ -1,8 +1,5 @@
-use rand::Rng;
-
 pub fn random_snark(author: &str) -> String {
-    let mut rng = rand::thread_rng();
-    let key = rng.gen_range(0..=60);
+    let key = rand::random_range(0..=60);
     snark(key, author)
 }
 

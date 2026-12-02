@@ -15,7 +15,6 @@ once_cell = "1.18.0"
 rand_core = { version = "0.6.4", features = ["std"] }
 serde.workspace = true
 serde_json.workspace = true
-sqlx.workspace = true
 tokio = { workspace = true, features = ["full"] }
 
 aws-config = { workspace = true, optional = true }
@@ -25,10 +24,9 @@ lambda_http = {  version = "0.8.1", optional = true }
 axum.workspace = true
 reqwest = { workspace = true, optional = true }
 tower = { workspace = true, optional = true }
-tower-http = { workspace = true, optional = true }
 
 
 [features]
 default = ["gcp"]
 aws = [ "aws-config", "aws-sdk-lambda", "lambda_http" ]
-gcp = [ "reqwest", "tower", "tower-http", "tokio/rt-multi-thread" ]
+gcp = [ "reqwest", "tower", "tokio/rt-multi-thread" ]

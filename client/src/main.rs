@@ -67,10 +67,8 @@ async fn main() {
         "started at {}",
         chrono::Local::now().format("%Y-%m-%dT%H:%M:%S")
     );
-    axum::Server::bind(&"0.0.0.0:80".parse().unwrap())
-        .serve(router.into_make_service())
-        .await
-        .unwrap();
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:80").await.unwrap();
+    axum::serve(listener, router).await.unwrap();
 }
 
 #[cfg(feature = "gcp")]
@@ -79,7 +77,7 @@ pub async fn post_handler(
     axum::extract::Json(message): axum::extract::Json<DiscordMessage>,
 ) -> axum::response::Response {
     state.message(message).await;
-    axum::response::IntoResponse::into_response(reqwest::StatusCode::OK)
+    axum::response::IntoResponse::into_response(axum::http::StatusCode::OK)
 }
 
 #[derive(Clone, Default)]

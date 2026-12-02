@@ -31,8 +31,8 @@ fn latest_heartbeat(
     internal: &mut UnboundedReceiver<WebsocketUpdate>,
 ) {
     loop {
-        match internal.try_next() {
-            Ok(Some(msg)) => match msg {
+        match internal.try_recv() {
+            Ok(msg) => match msg {
                 WebsocketUpdate::HeartbeatInterval(hi) => {
                     *heartbeat_interval = hi;
                 }
