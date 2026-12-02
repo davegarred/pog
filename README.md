@@ -1,6 +1,7 @@
 # People of Greenwood Discord app
 
 For integration tests recommend using docker to stand up a Postgres instance.
+These are located in the `server` folder.
 
 ```shell
 docker-compose up -d

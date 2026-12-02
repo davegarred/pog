@@ -10,7 +10,8 @@ clean:
 
 .PHONY: prepare
 prepare:
-	rustup target add  x86_64-unknown-linux-musl
+	cargo install cargo-audit
+	rustup target add x86_64-unknown-linux-musl
 	sudo apt install musl-tools
 
 

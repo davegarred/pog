@@ -9,6 +9,22 @@ members = [
     "gateway",
 ]
 
-[patch.crates-io]
-pog_common = { path = "common" }
-discord_api =  { path = "discord_api" }
+[workspace.dependencies]
+# Internal crates
+pog_common = { path = "common", version = "0.1.0" }
+discord_api = { path = "discord_api", version = "0.1.0" }
+
+# Shared external crates
+aws-config = "1.13"
+aws-sdk-lambda = "1.163"
+axum = "0.6.20"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+futures = "0.3"
+rand = "0.8"
+reqwest = { version = "0.11.22", default-features = false, features = ["rustls-tls", "json"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sqlx = { version = "0.8.3", features = ["postgres", "runtime-tokio-rustls", "json"] }
+tokio = "1"
+tower = "0.4"
+tower-http = "0.4"
