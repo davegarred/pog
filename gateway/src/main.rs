@@ -70,7 +70,7 @@ async fn main() {
     println!(
         "started at {}, welcome channel - {}",
         Local::now().format("%Y-%m-%dT%H:%M:%S"),
-        &settings.lock().unwrap().welcome_channel
+        settings.lock().unwrap().welcome_channel
     );
     let resume_gateway = get_gateway().await;
 

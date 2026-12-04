@@ -5,63 +5,6 @@ use tokio::sync::Mutex;
 
 use crate::error::Error;
 
-#[cfg(feature = "aws")]
-#[derive(Debug, Clone)]
-pub struct AwsDefaultDiscordClient {
-    authorization: Authorization,
-    client: aws_sdk_lambda::Client,
-    client_function_name: String,
-}
-
-#[cfg(feature = "aws")]
-impl AwsDefaultDiscordClient {
-    pub async fn new(
-        application_id: String,
-        application_token: String,
-        client_function_name: String,
-    ) -> Self {
-        let config = aws_config::load_defaults(aws_config::BehaviorVersion::latest()).await;
-        let client = aws_sdk_lambda::Client::new(&config);
-        let authorization = Authorization {
-            application_id,
-            application_token,
-        };
-        Self {
-            authorization,
-            client,
-            client_function_name,
-        }
-    }
-}
-
-#[cfg(feature = "aws")]
-impl DiscordClient for AwsDefaultDiscordClient {
-    async fn delete_message(&self, message_id: &str, request_token: &str) -> Result<(), Error> {
-        let delete = pog_common::DeleteMessage {
-            authorization: self.authorization.clone(),
-            message_id: message_id.to_string(),
-            request_token: request_token.to_string(),
-        };
-        let message = DiscordMessage::Delete(delete);
-        let payload = serde_json::to_vec(&message).unwrap();
-
-        let _timer = crate::observe::Timer::new("client_delete_time");
-        match self
-            .client
-            .invoke()
-            .function_name(&self.client_function_name)
-            .set_invocation_type(Some(aws_sdk_lambda::types::InvocationType::Event))
-            .payload(aws_sdk_lambda::primitives::Blob::new(payload.as_slice()))
-            .send()
-            .await
-        {
-            Ok(_) => Ok(()),
-            Err(err) => Err(Error::ClientFailure(format!("found err: {:?}", err))),
-        }
-    }
-}
-
-#[cfg(feature = "gcp")]
 #[derive(Debug, Clone)]
 pub struct GcpDefaultDiscordClient {
     authorization: Authorization,
@@ -80,7 +23,6 @@ impl GcpDefaultDiscordClient {
     }
 }
 
-#[cfg(feature = "gcp")]
 impl GcpDefaultDiscordClient {
     pub async fn new(application_id: String, application_token: String) -> Self {
         let authorization = Authorization {
@@ -124,7 +66,6 @@ impl GcpDefaultDiscordClient {
     }
 }
 
-#[cfg(feature = "gcp")]
 impl DiscordClient for GcpDefaultDiscordClient {
     async fn delete_message(&self, message_id: &str, request_token: &str) -> Result<(), Error> {
         let message = DiscordMessage::Delete(DeleteMessage {

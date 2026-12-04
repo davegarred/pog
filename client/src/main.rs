@@ -11,23 +11,6 @@ use pog_common::DiscordMessage;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
-#[tokio::main]
-#[cfg(feature = "aws")]
-async fn main() -> Result<(), lambda_runtime::Error> {
-    lambda_runtime::run(lambda_runtime::service_fn(message_handler)).await?;
-    Ok(())
-}
-
-#[cfg(feature = "aws")]
-pub(crate) async fn message_handler(
-    event: lambda_runtime::LambdaEvent<DiscordMessage>,
-) -> Result<(), lambda_runtime::Error> {
-    if let Err(err) = payload_router(event.payload).await {
-        println!("ERROR: {}", err);
-    }
-    Ok(())
-}
-
 pub(crate) async fn payload_router(message: DiscordMessage) -> Result<(), error::Error> {
     match message {
         DiscordMessage::Delete(delete) => delete_message(delete).await?,
@@ -38,7 +21,6 @@ pub(crate) async fn payload_router(message: DiscordMessage) -> Result<(), error:
     Ok(())
 }
 
-#[cfg(feature = "gcp")]
 #[tokio::main]
 async fn main() {
     let state = GcpState::default();
@@ -71,7 +53,6 @@ async fn main() {
     axum::serve(listener, router).await.unwrap();
 }
 
-#[cfg(feature = "gcp")]
 pub async fn post_handler(
     axum::extract::State(state): axum::extract::State<GcpState>,
     axum::extract::Json(message): axum::extract::Json<DiscordMessage>,
@@ -87,7 +68,7 @@ pub struct GcpState {
 
 impl GcpState {
     pub async fn message(&self, message: DiscordMessage) {
-        println!("store message for processing: {:?}", &message);
+        println!("store message for processing: {:?}", message);
         self.messages.lock().await.push(message);
     }
 }

@@ -16,8 +16,6 @@ mod application;
 mod default_discord_client;
 mod discord_client;
 mod error;
-#[cfg(feature = "aws")]
-mod observe;
 mod response;
 mod verify;
 
@@ -25,35 +23,8 @@ use crate::application::Application;
 use crate::discord_client::DiscordClient;
 use crate::error::Error;
 
-#[cfg(feature = "aws")]
-pub static POG_METRIC: once_cell::sync::OnceCell<
-    std::sync::Arc<std::sync::Mutex<crate::observe::Metrics>>,
-> = once_cell::sync::OnceCell::new();
-
 pub const ADD_BET_PLACEHOLDER_TEXT: &str = "Raiders make the playoffs";
 pub const CURRENT_FF_WEEK: u8 = 18;
-
-#[cfg(feature = "aws")]
-pub fn metric(f: impl Fn(std::sync::MutexGuard<crate::observe::Metrics>)) {
-    let pog_metric = match POG_METRIC.get() {
-        Some(metric) => metric.clone(),
-        None => {
-            println!("no metrics configured");
-            return;
-        }
-    };
-    let metric = pog_metric.lock().unwrap();
-    f(metric);
-}
-
-#[cfg(feature = "aws")]
-pub async fn reset_metric() {
-    metric(|mut m| {
-        let payload = m.finish("pog_dev");
-        let payload = serde_json::to_string(&payload).unwrap();
-        println!("{}", payload);
-    });
-}
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
@@ -78,87 +49,26 @@ async fn main() -> Result<(), Error> {
     let admin_repo = PostgresAdminRepository::new(db_pool.clone());
     let whois_repo = PostgresWhoisRepository::new(db_pool.clone());
 
-    #[cfg(feature = "aws")]
-    {
-        let lambda_name =
-            std::env::var("AWS_LAMBDA_FUNCTION_NAME").expect("finding lambda function name");
-        let client_lambda = std::env::var("CLIENT_LAMBDA").expect("finding client lambda name");
-        let environment = std::env::var("ENVIRONMENT").expect("finding designated environment");
-        let mut metrics = crate::observe::Metrics::default();
-        metrics.dimension("lambda.name", &lambda_name);
-        metrics.dimension("environment", &environment);
-        POG_METRIC
-            .set(std::sync::Arc::new(std::sync::Mutex::new(metrics)))
-            .unwrap();
-        let client = crate::default_discord_client::AwsDefaultDiscordClient::new(
-            application_id,
-            application_token,
-            client_lambda,
-        )
-        .await;
-        let application =
-            Application::new(wager_repo, attendance_repo, admin_repo, whois_repo, client);
-        let state = AppState {
-            verifier: VerifyTool::new(&public_key),
-            application,
-        };
-        let routes = Router::new().route(
-            "/interactions",
-            axum::routing::get(lambda_query_handler).post(lambda_command_handler),
-        );
-        let app = Router::new().merge(routes).with_state(state);
-
-        if let Err(err) = lambda_http::run(app).await {
-            panic!("{}", err);
-        };
-    }
-
-    #[cfg(feature = "gcp")]
-    {
-        let client =
-            default_discord_client::GcpDefaultDiscordClient::new(application_id, application_token)
-                .await;
-        let client_clone = client.clone();
-        tokio::spawn(async move {
-            client_clone.start().await;
-        });
-        let application =
-            Application::new(wager_repo, attendance_repo, admin_repo, whois_repo, client);
-        let state = AppState {
-            verifier: VerifyTool::new(&public_key),
-            application,
-        };
-        let router = Router::new()
-            .route("/interactions", axum::routing::post(post_handler))
-            .with_state(state);
-        let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
-        axum::serve(listener, router).await.unwrap();
-    }
+    let client =
+        default_discord_client::GcpDefaultDiscordClient::new(application_id, application_token)
+            .await;
+    let client_clone = client.clone();
+    tokio::spawn(async move {
+        client_clone.start().await;
+    });
+    let application = Application::new(wager_repo, attendance_repo, admin_repo, whois_repo, client);
+    let state = AppState {
+        verifier: VerifyTool::new(&public_key),
+        application,
+    };
+    let router = Router::new()
+        .route("/interactions", axum::routing::post(post_handler))
+        .with_state(state);
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
+    axum::serve(listener, router).await.unwrap();
     Ok(())
 }
 
-#[cfg(feature = "aws")]
-pub async fn lambda_query_handler() -> Result<Response, (StatusCode, String)> {
-    Ok(StatusCode::OK.into_response())
-}
-
-#[cfg(feature = "aws")]
-const APPLICATION_FAILURE: &str = "application_failure";
-#[cfg(feature = "aws")]
-const UNEXPECTED_REQUEST_PAYLOAD: &str = "unexpected request payload";
-#[cfg(feature = "aws")]
-const SUCCESS: &str = "success";
-
-#[cfg(feature = "aws")]
-async fn lambda_command_handler<T: DiscordClient>(
-    State(state): State<AppState<T>>,
-    headers: HeaderMap,
-    body: String,
-) -> Result<Response, (StatusCode, String)> {
-    let result = post_handler(State(state), headers, body).await;
-    reset_metric().await;
-    Ok(result)
-}
 pub(crate) async fn post_handler<T: DiscordClient>(
     State(state): State<AppState<T>>,
     headers: HeaderMap,
