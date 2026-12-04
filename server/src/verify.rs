@@ -86,8 +86,7 @@ mod test {
 
     #[test]
     fn test_verifier() {
-        use rand_core::OsRng; // Requires the `std` feature of `rand_core`
-        let signing_key: SigningKey = ed25519_dalek::SigningKey::generate(&mut OsRng);
+        let signing_key: SigningKey = SigningKey::from_bytes(&[7u8; 32]);
         let verifying_key = hex::encode(signing_key.verifying_key().as_bytes());
         let verifier = VerifyTool::new(verifying_key.as_str());
 
