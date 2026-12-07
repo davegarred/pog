@@ -177,6 +177,26 @@ mod test {
     }
 
     #[tokio::test]
+    async fn bug_2026_12_06() {
+        let request = expect_request_from("dto_payloads/2026_12_06_bet_modal_bug.json");
+        let app = Application::new(
+            InMemWagerRepository::default(),
+            test_attendance_repo(),
+            test_admin_repo().await,
+            test_whois_repo().await,
+            TestDiscordClient::default(),
+        );
+
+        let result = app.request_handler(request).await.unwrap();
+
+        let found = serde_json::to_string(&result).unwrap();
+        let mut expected = r#"{"type":9,"data":{"custom_id":"wager|Cinnamon","title":"Place a bet","components":[{"type":1,"components":[{"type":4,"custom_id":"wager","label":"How much are we wagering?","placeholder":"$20","style":1,"min_length":2,"max_length":10,"required":true}]},{"type":1,"components":[{"type":4,"custom_id":"outcome","label":"What is the bet on?","placeholder":"Raiders make the playoffs","style":2,"min_length":3,"max_length":100,"required":true}]},{"type":1,"components":[{"type":4,"custom_id":"settlement","label":"When will this bet settle?","placeholder":""#.to_string();
+        expected += Local::now().format("%m/%d").to_string().as_str();
+        expected += r#"","style":1,"min_length":3,"max_length":10,"required":false}]}]}}"#;
+        assert_eq!(found, expected);
+    }
+
+    #[tokio::test]
     async fn t11_bet_modal_request() {
         let request = expect_request_from("dto_payloads/T11_bet_modal_request.json");
         let app = Application::new(
@@ -192,6 +212,25 @@ mod test {
         assert_eq!(
             &found,
             r#"{"type":4,"data":{"content":"<@695398918694895710> vs <@695398918694895710>, wager: $20 - something something"}}"#
+        );
+    }
+
+    #[tokio::test]
+    async fn bug_2026_12_06_2() {
+        let request = expect_request_from("dto_payloads/2026_12_06_bet_modal_2_bug.json");
+        let app = Application::new(
+            InMemWagerRepository::default(),
+            InMemoryAttendanceRepository::default(),
+            test_admin_repo().await,
+            test_whois_repo().await,
+            TestDiscordClient::default(),
+        );
+        let result = app.request_handler(request).await.unwrap();
+
+        let found = serde_json::to_string(&result).unwrap();
+        assert_eq!(
+            &found,
+            r#"{"type":4,"data":{"content":"<@431634941626023936> vs Cinnamon, wager: $50 - The Superbowl is Bills vs Niners. Cinn has Bills vs Hawks. Otherwise no bet. (settles: Feb 14, 2026)"}}"#
         );
     }
 
