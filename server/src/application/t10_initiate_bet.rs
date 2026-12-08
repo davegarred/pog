@@ -44,7 +44,7 @@ where
                 };
                 format!("wager|{}", combine_user_payload(user_name, Some(id)))
             }
-            None => accepting,
+            None => format!("wager|{}", combine_user_payload(&accepting, None)),
         };
         Ok(open_buy_modal(accepting_user_payload))
     }
